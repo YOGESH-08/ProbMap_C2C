@@ -91,7 +91,65 @@ services:
       api: { condition: service_healthy }
     restart: unless-stopped
 
+  # Monitoring is optional: docker compose --profile monitoring up -d
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=15d]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./infra/monitoring/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    profiles: [monitoring]
+    environment: { ALERT_DISCORD_URL: "${ALERT_DISCORD_URL:-}" }
+    entrypoint: [/bin/sh, -c]
+    command:
+      - |
+        cp /etc/alertmanager/alertmanager.yml /tmp/config.yml
+        if [ -n "$$ALERT_DISCORD_URL" ]; then
+          printf %s "$$ALERT_DISCORD_URL" > /tmp/discord_url
+          sed -i 's/^  receiver: none/  receiver: discord/' /tmp/config.yml
+        fi
+        exec /bin/alertmanager --config.file=/tmp/config.yml --storage.path=/alertmanager
+    ports: ["127.0.0.1:9093:9093"]
+    volumes: ["./infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.1.0
+    profiles: [monitoring]
+    environment:
+      # Viewing needs no login, which is safe only because the port is bound to this machine.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/fixmyjilla.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports: ["127.0.0.1:3001:3000"]
+    volumes:
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    profiles: [monitoring]
+    environment:
+      DATA_SOURCE_NAME: postgres://fixmyjilla:${POSTGRES_PASSWORD:-fixmyjilla}@db:5432/fixmyjilla?sslmode=disable
+    restart: unless-stopped
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.74.0
+    profiles: [monitoring]
+    environment: { REDIS_ADDR: "redis://redis:6379" }
+    restart: unless-stopped
+
 volumes:
   db:
+  prometheus:
   redis:
   uploads:
