@@ -19,6 +19,14 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --rm -v "$PWD/infra/monitoring/prometheus:/p:ro" -w /p --entrypoint promtool prom/prometheus:v3.5.0 check config --syntax-only prometheus.yml
+          docker run --rm -v "$PWD/infra/monitoring/prometheus:/p:ro" -w /p --entrypoint promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
+
   ml:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: services/ml } }
@@ -35,7 +43,7 @@ jobs:
 
   stack:
     runs-on: ubuntu-latest
-    needs: [node, ml]
+    needs: [node, ml, alerts]
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build --wait --wait-timeout 300 api worker web ml
