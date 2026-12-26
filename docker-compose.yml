@@ -1,11 +1,12 @@
-name: probmap
+name: fixmyjilla
 
 x-app: &app
-  build: { context: ., dockerfile: apps/api/Dockerfile }
-  image: probmap-api
+  image: fixmyjilla-api
+  # Built once, by `setup`. Several services building one tag race and fail on a first run.
+  pull_policy: never
   environment: &app-env
     NODE_ENV: production
-    DATABASE_URL: postgres://probmap:${POSTGRES_PASSWORD:-probmap}@db:5432/probmap
+    DATABASE_URL: postgres://fixmyjilla:${POSTGRES_PASSWORD:-fixmyjilla}@db:5432/fixmyjilla
     REDIS_URL: redis://redis:6379
     ML_URL: http://ml:8000
     UPLOAD_DIR: /data/uploads
@@ -24,14 +25,14 @@ x-app: &app
 services:
   db:
     build: ./infra/db
-    image: probmap-db
+    image: fixmyjilla-db
     environment:
-      POSTGRES_USER: probmap
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-probmap}
+      POSTGRES_USER: fixmyjilla
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fixmyjilla}
     ports: ["127.0.0.1:5433:5432"]
     volumes: [db:/var/lib/postgresql/data]
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U probmap -h 127.0.0.1"]
+      test: [CMD-SHELL, "pg_isready -U fixmyjilla -h 127.0.0.1"]
       interval: 3s
       retries: 20
     restart: unless-stopped
@@ -49,12 +50,14 @@ services:
 
   ml:
     build: ./services/ml
-    image: probmap-ml
+    image: fixmyjilla-ml
     ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped
 
   setup:
     <<: *app
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    pull_policy: build
     command: [node, dist/setup.js]
     restart: "no"
     depends_on:
@@ -82,7 +85,7 @@ services:
 
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile }
-    image: probmap-web
+    image: fixmyjilla-web
     ports: ["8080:8080"]
     depends_on:
       api: { condition: service_healthy }
