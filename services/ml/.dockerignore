@@ -1,0 +1,6 @@
+.venv
+training
+tests
+models/*.onnx
+models/tokenizer.json
+**/__pycache__
