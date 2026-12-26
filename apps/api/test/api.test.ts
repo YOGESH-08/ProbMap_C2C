@@ -292,6 +292,20 @@ describe("ask", () => {
   });
 });
 
+describe("metrics", () => {
+  it("labels by route pattern and reports what the worker still has to do", async () => {
+    const { registerWorkerGauges } = await import("../src/lib/metrics.ts");
+    registerWorkerGauges();
+    const { body: issue } = await report(await actor());
+    await as(undefined, "get", `/issues/${issue.id}`);
+    const { text } = await request(app).get("/metrics");
+    expect(text).toContain('route="/issues/:id"');
+    expect(text).not.toContain(issue.id);
+    expect(Number(/^photos_pending (\d+)/m.exec(text)![1])).toBeGreaterThan(0);
+    expect(text).toMatch(/^queue_jobs\{state="waiting"\} \d+/m);
+  });
+});
+
 describe("public data", () => {
   it("withholds a district's score until there are enough closed reports", async () => {
     const me = await actor();

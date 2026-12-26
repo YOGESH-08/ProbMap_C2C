@@ -1,11 +1,13 @@
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { Worker } from "bullmq";
+import { Worker, type Job } from "bullmq";
 import { closeConnections } from "./app.ts";
+import { config } from "./config.ts";
 import { sql } from "./lib/db.ts";
 import { log } from "./lib/log.ts";
 import { QUEUE, queue, redisConnection } from "./lib/redis.ts";
+import { jobDuration, registerWorkerGauges, serveMetrics } from "./lib/metrics.ts";
 import { enrichIssue, processProof } from "./modules/enrich.ts";
 import { refreshPriority } from "./modules/issues.service.ts";
 
@@ -42,11 +44,15 @@ const worker = new Worker(
   },
   { connection: redisConnection(), concurrency: 2 },
 );
+const observe = (job: Job, outcome: string) =>
+  jobDuration.observe({ name: job.name, outcome }, ((job.finishedOn ?? Date.now()) - (job.processedOn ?? Date.now())) / 1000);
 worker.on("completed", (job) => {
+  observe(job, "completed");
   if (job.name === "sweep") void writeFile(path.join(tmpdir(), "worker-alive"), "").catch((err) => log.warn({ err }, "heartbeat failed"));
 });
 worker.on("failed", async (job, err) => {
   log.error({ err, job: job?.name, data: job?.data, attempt: job?.attemptsMade }, "job failed");
+  if (job) observe(job, "failed");
   if (job?.name === "enrich" && job.attemptsMade >= (job.opts.attempts ?? 1)) {
     await sql`UPDATE issues SET ai_status = 'failed' WHERE id = ${job.data.issueId} AND ai_status = 'pending'`;
   }
@@ -56,10 +62,13 @@ await queue.upsertJobScheduler("sweep", { every: 60_000 }, { name: "sweep" });
 await queue.upsertJobScheduler("priorities", { every: 15 * 60_000 }, { name: "priorities" });
 // Catch up at once after a deploy or an outage, rather than a minute later.
 await queue.add("sweep", {});
+registerWorkerGauges();
+const metrics = serveMetrics(config.WORKER_METRICS_PORT);
 log.info("worker started");
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, async () => {
+    metrics.close();
     await worker.close();
     await closeConnections();
     process.exit(0);

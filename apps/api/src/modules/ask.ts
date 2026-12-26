@@ -15,6 +15,7 @@ import { config } from "../config.ts";
 import { sql } from "../lib/db.ts";
 import { limit } from "../lib/limits.ts";
 import { log } from "../lib/log.ts";
+import { askAnswers } from "../lib/metrics.ts";
 import { route } from "../lib/route.ts";
 import { listIssues } from "./issues.service.ts";
 
@@ -154,9 +155,14 @@ async function elaborate(question: string, found: AskResult): Promise<AskResult>
     if (!res.ok) throw new Error(`llm answered ${res.status}`);
     const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const answer = body.choices?.[0]?.message?.content?.trim() ?? "";
-    if (isGrounded(answer, facts, found.sources.length)) return { ...found, answer, writtenBy: "model" };
+    if (isGrounded(answer, facts, found.sources.length)) {
+      askAnswers.inc({ outcome: "model" });
+      return { ...found, answer, writtenBy: "model" };
+    }
+    askAnswers.inc({ outcome: "rejected" });
     log.warn({ question, answer }, "ungrounded answer discarded");
   } catch (err) {
+    askAnswers.inc({ outcome: "unavailable" });
     log.warn({ err }, "llm unavailable");
   }
   return found;
@@ -164,8 +170,11 @@ async function elaborate(question: string, found: AskResult): Promise<AskResult>
 
 export const askRoutes = Router();
 const tag = "Ask";
-route(askRoutes, { method: "post", path: "/ask", tag, access: "public", summary: "Answer a question from live reports, without an LLM", body: askSchema, use: [limit("ask", 60, 10)] }, ({ body }) =>
-  retrieve(body.question),
+route(askRoutes, { method: "post", path: "/ask", tag, access: "public", summary: "Answer a question from live reports, without an LLM", body: askSchema, use: [limit("ask", 60, 10)] }, async ({ body }) => {
+    const found = await retrieve(body.question);
+    askAnswers.inc({ outcome: "facts" });
+    return found;
+  },
 );
 route(
   askRoutes,

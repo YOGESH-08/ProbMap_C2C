@@ -13,5 +13,6 @@ export default defineConfig({
     globalSetup: "./test/global-setup.ts",
     fileParallelism: false,
     testTimeout: 15_000,
+    hookTimeout: 60_000, // creating a database takes a while on a busy machine
   },
 });

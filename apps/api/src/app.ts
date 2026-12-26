@@ -3,7 +3,7 @@ import express, { type ErrorRequestHandler, type Response } from "express";
 import helmet from "helmet";
 import multer from "multer";
 import { pinoHttp } from "pino-http";
-import { Histogram, collectDefaultMetrics, register } from "prom-client";
+import { collectDefaultMetrics, register } from "prom-client";
 import swaggerUi from "swagger-ui-express";
 import { randomUUID } from "node:crypto";
 import type { AppConfig, District } from "@fixmyjilla/shared";
@@ -13,6 +13,7 @@ import { sql } from "./lib/db.ts";
 import { AppError, notFound } from "./lib/errors.ts";
 import { limiterRedis } from "./lib/limits.ts";
 import { log } from "./lib/log.ts";
+import { httpDuration } from "./lib/metrics.ts";
 import { readPublic } from "./lib/photos.ts";
 import { CHANNEL, redis, redisConnection } from "./lib/redis.ts";
 import { openapi } from "./lib/route.ts";
@@ -23,12 +24,6 @@ import { communityRoutes } from "./modules/community.routes.ts";
 import { issueRoutes } from "./modules/issues.routes.ts";
 
 if (config.NODE_ENV !== "test") collectDefaultMetrics();
-const duration = new Histogram({
-  name: "http_request_duration_seconds",
-  help: "API latency by route",
-  labelNames: ["method", "route", "status"],
-  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5],
-});
 
 export function createApp() {
   const app = express();
@@ -47,7 +42,7 @@ export function createApp() {
     }),
   );
   app.use((req, res, next) => {
-    const stop = duration.startTimer();
+    const stop = httpDuration.startTimer();
     // The route pattern, never the raw URL: ids in labels would create a metric series per report.
     res.on("finish", () => stop({ method: req.method, route: req.route?.path ?? "unmatched", status: res.statusCode }));
     next();
