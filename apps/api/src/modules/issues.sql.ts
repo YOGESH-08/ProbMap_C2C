@@ -1,4 +1,4 @@
-import type { IssueSummary } from "@probmap/shared";
+import type { IssueSummary } from "@fixmyjilla/shared";
 import { sql } from "../lib/db.ts";
 import { photoUrl } from "../lib/photos.ts";
 

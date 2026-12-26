@@ -1,4 +1,4 @@
-import { CATEGORIES, type Claim, type Hotspot, type IssueSummary, type Page as PageOf, type Person, type Stats } from "@probmap/shared";
+import { CATEGORIES, type Claim, type Hotspot, type IssueSummary, type Page as PageOf, type Person, type Stats } from "@fixmyjilla/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { Suspense, lazy, useMemo, useState } from "react";
@@ -26,7 +26,7 @@ export default function Desk() {
   const place = config?.districts.find((d) => d.id === user!.districtId)?.name ?? "All districts";
   const exportCsv = async () => {
     const url = URL.createObjectURL(await api.blob("/admin/export.csv"));
-    Object.assign(document.createElement("a"), { href: url, download: "probmap-reports.csv" }).click();
+    Object.assign(document.createElement("a"), { href: url, download: "fixmyjilla-reports.csv" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
   return (

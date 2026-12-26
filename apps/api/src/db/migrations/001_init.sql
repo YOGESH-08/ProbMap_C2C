@@ -42,7 +42,7 @@ CREATE INDEX ON refresh_tokens (family);
 CREATE SEQUENCE issue_ref_seq START 1001;
 CREATE TABLE issues (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  ref text NOT NULL UNIQUE DEFAULT 'PM-' || nextval('issue_ref_seq'),
+  ref text NOT NULL UNIQUE DEFAULT 'FJ-' || nextval('issue_ref_seq'),
   title text NOT NULL,
   description text NOT NULL,
   category text NOT NULL,

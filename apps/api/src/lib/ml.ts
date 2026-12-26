@@ -1,4 +1,4 @@
-import type { Category } from "@probmap/shared";
+import type { Category } from "@fixmyjilla/shared";
 import { config } from "../config.ts";
 
 export interface ImageAnalysis {

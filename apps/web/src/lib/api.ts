@@ -1,4 +1,4 @@
-import type { SessionUser } from "@probmap/shared";
+import type { SessionUser } from "@fixmyjilla/shared";
 
 export class ApiError extends Error {
   constructor(
@@ -42,7 +42,7 @@ async function send(path: string, init: RequestInit) {
   try {
     return await fetch(`/api/v1${path}`, { ...init, headers });
   } catch {
-    throw new ApiError(0, "Could not reach ProbMap. Check your connection and try again.");
+    throw new ApiError(0, "Could not reach FixMyJilla. Check your connection and try again.");
   }
 }
 

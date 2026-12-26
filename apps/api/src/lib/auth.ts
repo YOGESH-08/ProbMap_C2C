@@ -2,13 +2,13 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 import { SignJWT, jwtVerify } from "jose";
 import type { CookieOptions, Request, Response } from "express";
-import type { SessionUser } from "@probmap/shared";
+import type { SessionUser } from "@fixmyjilla/shared";
 import { config } from "../config.ts";
 import { sql } from "./db.ts";
 import { unauthorized } from "./errors.ts";
 
 const secret = new TextEncoder().encode(config.JWT_SECRET);
-const REFRESH_COOKIE = "probmap_refresh";
+const REFRESH_COOKIE = "fixmyjilla_refresh";
 const REFRESH_DAYS = 14;
 const sha256 = (v: string) => createHash("sha256").update(v).digest();
 

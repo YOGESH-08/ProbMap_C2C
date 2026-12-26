@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { loginSchema, registerSchema } from "@probmap/shared";
+import { loginSchema, registerSchema } from "@fixmyjilla/shared";
 import { checkCredentials, endSession, hashPassword, refreshSession, startSession } from "../lib/auth.ts";
 import { sql } from "../lib/db.ts";
 import { conflict } from "../lib/errors.ts";

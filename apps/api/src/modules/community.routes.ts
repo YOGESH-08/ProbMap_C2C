@@ -12,7 +12,7 @@ import {
   type Notification,
   type Scorecard,
   type Status,
-} from "@probmap/shared";
+} from "@fixmyjilla/shared";
 import { sql } from "../lib/db.ts";
 import { conflict, forbidden, notFound } from "../lib/errors.ts";
 import { photoUrl, savePhoto, deletePhoto } from "../lib/photos.ts";

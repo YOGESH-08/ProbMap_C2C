@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_KEYS, type Category, type Hotspot } from "@probmap/shared";
+import { CATEGORIES, CATEGORY_KEYS, type Category, type Hotspot } from "@fixmyjilla/shared";
 import maplibregl, { type GeoJSONSource, type Map as MapLibre } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { animate } from "motion/react";

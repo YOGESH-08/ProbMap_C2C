@@ -1,4 +1,4 @@
-"""ProbMap model service. Internal only: the API is its single client."""
+"""FixMyJilla model service. Internal only: the API is its single client."""
 
 import io
 from contextlib import asynccontextmanager
@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="ProbMap ML", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="FixMyJilla ML", version="2.0.0", lifespan=lifespan)
 
 
 class Score(BaseModel):

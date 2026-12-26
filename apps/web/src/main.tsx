@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, Suspense, lazy, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
-import type { Role } from "@probmap/shared";
+import type { Role } from "@fixmyjilla/shared";
 import "./index.css";
 import { ApiError } from "./lib/api.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";

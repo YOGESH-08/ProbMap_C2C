@@ -6,7 +6,7 @@ const schema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().default(4000),
-    DATABASE_URL: z.string().default("postgres://probmap:probmap@localhost:5433/probmap"),
+    DATABASE_URL: z.string().default("postgres://fixmyjilla:fixmyjilla@localhost:5433/fixmyjilla"),
     REDIS_URL: z.string().default("redis://localhost:6380"),
     ML_URL: z.string().default("http://localhost:8000"),
     JWT_SECRET: z.string().min(32).default(DEV_SECRET),

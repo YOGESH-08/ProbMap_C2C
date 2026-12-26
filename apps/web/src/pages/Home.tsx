@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_KEYS, type Category, type IssueSummary, type Page } from "@probmap/shared";
+import { CATEGORIES, CATEGORY_KEYS, type Category, type IssueSummary, type Page } from "@fixmyjilla/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { Suspense, lazy, useMemo, useState, type FormEvent } from "react";

@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     env: {
       NODE_ENV: "test",
-      DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://probmap:probmap@localhost:5433/probmap_test",
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://fixmyjilla:fixmyjilla@localhost:5433/fixmyjilla_test",
       UPLOAD_DIR: "./.test-uploads",
       RATE_LIMIT: "false",
       LLM_URL: "http://127.0.0.1:59998/v1",

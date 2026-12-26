@@ -1,14 +1,14 @@
 {
-  "name": "probmap",
+  "name": "fixmyjilla",
   "private": true,
   "version": "2.0.0",
   "type": "module",
   "workspaces": ["packages/*", "apps/*"],
   "engines": { "node": ">=22.12" },
   "scripts": {
-    "dev:api": "npm run dev -w @probmap/api",
-    "dev:worker": "npm run dev:worker -w @probmap/api",
-    "dev:web": "npm run dev -w @probmap/web",
+    "dev:api": "npm run dev -w @fixmyjilla/api",
+    "dev:worker": "npm run dev:worker -w @fixmyjilla/api",
+    "dev:web": "npm run dev -w @fixmyjilla/web",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

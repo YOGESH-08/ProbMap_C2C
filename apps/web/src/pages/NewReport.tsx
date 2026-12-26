@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_KEYS, MAX_PHOTO_BYTES, SEVERITIES, type AssistResult, type Category, type IssueDetail, type Severity } from "@probmap/shared";
+import { CATEGORIES, CATEGORY_KEYS, MAX_PHOTO_BYTES, SEVERITIES, type AssistResult, type Category, type IssueDetail, type Severity } from "@fixmyjilla/shared";
 import { useMutation } from "@tanstack/react-query";
 import { Camera, LocateFixed, Sparkles } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type FormEvent } from "react";

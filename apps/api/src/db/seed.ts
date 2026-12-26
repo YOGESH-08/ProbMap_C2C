@@ -1,6 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { slaHours, type Category, type Severity, type Status } from "@probmap/shared";
+import { slaHours, type Category, type Severity, type Status } from "@fixmyjilla/shared";
 import { hashPassword } from "../lib/auth.ts";
 import { sql } from "../lib/db.ts";
 import { log } from "../lib/log.ts";
@@ -93,7 +93,7 @@ export async function seedDemo() {
   for (const [i, name] of PEOPLE.entries()) {
     const volunteer = i < 3 ? "approved" : i < 5 ? "pending" : "none";
     const district = i < 5 ? (i % 2 ? adyar : pick(districts).id) : undefined;
-    citizens.push(await addUser(`resident${i + 1}@demo.probmap.test`, name, { volunteer, district, points: i < 3 ? 70 - i * 20 : 0 }));
+    citizens.push(await addUser(`resident${i + 1}@demo.fixmyjilla.test`, name, { volunteer, district, points: i < 3 ? 70 - i * 20 : 0 }));
   }
 
   const HOUR = 3_600_000;

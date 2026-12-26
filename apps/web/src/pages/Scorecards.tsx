@@ -1,4 +1,4 @@
-import { MIN_SCORECARD_SAMPLE, type Leader, type Scorecard } from "@probmap/shared";
+import { MIN_SCORECARD_SAMPLE, type Leader, type Scorecard } from "@fixmyjilla/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api } from "../lib/api.ts";

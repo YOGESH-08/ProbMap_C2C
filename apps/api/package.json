@@ -1,5 +1,5 @@
 {
-  "name": "@probmap/api",
+  "name": "@fixmyjilla/api",
   "version": "2.0.0",
   "private": true,
   "type": "module",
@@ -9,11 +9,11 @@
     "setup": "tsx --env-file-if-exists=.env src/setup.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "build": "esbuild src/server.ts src/worker.ts src/setup.ts --bundle --platform=node --format=esm --target=node22 --packages=external --alias:@probmap/shared=../../packages/shared/src/index.ts --outdir=dist --sourcemap"
+    "build": "esbuild src/server.ts src/worker.ts src/setup.ts --bundle --platform=node --format=esm --target=node22 --packages=external --alias:@fixmyjilla/shared=../../packages/shared/src/index.ts --outdir=dist --sourcemap"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.0",
-    "@probmap/shared": "*",
+    "@fixmyjilla/shared": "*",
     "bullmq": "^5.0.0",
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",

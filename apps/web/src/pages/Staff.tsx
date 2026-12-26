@@ -1,4 +1,4 @@
-import type { Person } from "@probmap/shared";
+import type { Person } from "@fixmyjilla/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { ApiError, api } from "../lib/api.ts";

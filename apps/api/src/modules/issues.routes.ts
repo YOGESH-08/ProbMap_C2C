@@ -8,7 +8,7 @@ import {
   mergeSchema,
   updateStatusSchema,
   type AssistResult,
-} from "@probmap/shared";
+} from "@fixmyjilla/shared";
 import { limit } from "../lib/limits.ts";
 import { log } from "../lib/log.ts";
 import { ml } from "../lib/ml.ts";

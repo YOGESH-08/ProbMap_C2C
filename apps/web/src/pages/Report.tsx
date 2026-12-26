@@ -1,4 +1,4 @@
-import { CATEGORIES, STATUS_LABELS, TRANSITIONS, VERIFY_AT, isOpen, type IssueDetail, type IssueEvent, type SimilarIssue, type Status } from "@probmap/shared";
+import { CATEGORIES, STATUS_LABELS, TRANSITIONS, VERIFY_AT, isOpen, type IssueDetail, type IssueEvent, type SimilarIssue, type Status } from "@fixmyjilla/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, ThumbsUp } from "lucide-react";
 import { Suspense, lazy, useEffect, useMemo, useState, type FormEvent } from "react";

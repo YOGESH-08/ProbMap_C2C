@@ -10,7 +10,7 @@ import {
   type Category,
   type IssueSummary,
   type Status,
-} from "@probmap/shared";
+} from "@fixmyjilla/shared";
 import { config } from "../config.ts";
 import { sql } from "../lib/db.ts";
 import { limit } from "../lib/limits.ts";

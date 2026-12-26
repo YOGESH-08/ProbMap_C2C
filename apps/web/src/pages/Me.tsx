@@ -1,4 +1,4 @@
-import { isOpen, type IssueSummary, type Page as PageOf } from "@probmap/shared";
+import { isOpen, type IssueSummary, type Page as PageOf } from "@fixmyjilla/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";

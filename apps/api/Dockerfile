@@ -3,10 +3,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
-RUN --mount=type=cache,target=/root/.npm npm ci -w @probmap/api -w @probmap/shared --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci -w @fixmyjilla/api -w @fixmyjilla/shared --no-audit --no-fund
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN npm run build -w @probmap/api && npm prune --omit=dev -w @probmap/api -w @probmap/shared
+RUN npm run build -w @fixmyjilla/api && npm prune --omit=dev -w @fixmyjilla/api -w @fixmyjilla/shared
 
 FROM node:24-alpine
 WORKDIR /app/apps/api

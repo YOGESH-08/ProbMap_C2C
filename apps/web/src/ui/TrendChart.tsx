@@ -1,4 +1,4 @@
-import type { Stats } from "@probmap/shared";
+import type { Stats } from "@fixmyjilla/shared";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 const day = (d: unknown) => new Date(`${String(d)}T00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });

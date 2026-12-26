@@ -1,4 +1,4 @@
-import type { AssistResult, IssueSummary } from "@probmap/shared";
+import type { AssistResult, IssueSummary } from "@fixmyjilla/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

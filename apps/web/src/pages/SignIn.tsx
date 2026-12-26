@@ -1,4 +1,4 @@
-import type { SessionUser } from "@probmap/shared";
+import type { SessionUser } from "@fixmyjilla/shared";
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ApiError } from "../lib/api.ts";

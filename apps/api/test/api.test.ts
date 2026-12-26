@@ -3,7 +3,7 @@ import { SignJWT, UnsecuredJWT } from "jose";
 import sharp from "sharp";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { MIN_SCORECARD_SAMPLE } from "@probmap/shared";
+import { MIN_SCORECARD_SAMPLE } from "@fixmyjilla/shared";
 import { closeConnections, createApp } from "../src/app.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { seedDistricts } from "../src/db/seed.ts";

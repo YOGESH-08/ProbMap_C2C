@@ -1,7 +1,7 @@
 import type { NextFunction, Request, RequestHandler, Response, Router } from "express";
 import multer from "multer";
 import { z } from "zod";
-import { MAX_PHOTO_BYTES, type Role, type SessionUser } from "@probmap/shared";
+import { MAX_PHOTO_BYTES, type Role, type SessionUser } from "@fixmyjilla/shared";
 import { authenticate } from "./auth.ts";
 import { badRequest, forbidden, unauthorized } from "./errors.ts";
 
@@ -134,7 +134,7 @@ function document(def: RouteDef<z.ZodType | undefined, z.ZodType | undefined, z.
 
 export const openapi = () => ({
   openapi: "3.0.3",
-  info: { title: "ProbMap API", version: "2.0.0" },
+  info: { title: "FixMyJilla API", version: "2.0.0" },
   servers: [{ url: "/api/v1" }],
   components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT" } } },
   paths,

@@ -13,7 +13,7 @@ import {
   type Status,
   type createIssueSchema,
   type listIssuesSchema,
-} from "@probmap/shared";
+} from "@fixmyjilla/shared";
 import type { z } from "zod";
 import { sql, type Sql } from "../lib/db.ts";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.ts";

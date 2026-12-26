@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_KEYS } from "@probmap/shared";
+import { CATEGORIES, CATEGORY_KEYS } from "@fixmyjilla/shared";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";

@@ -1,4 +1,4 @@
-import type { AppConfig, LoginInput, RegisterInput, SessionUser } from "@probmap/shared";
+import type { AppConfig, LoginInput, RegisterInput, SessionUser } from "@fixmyjilla/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, onSessionEnd, refresh, setAccessToken } from "./api.ts";

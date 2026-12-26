@@ -6,7 +6,7 @@ import { pinoHttp } from "pino-http";
 import { Histogram, collectDefaultMetrics, register } from "prom-client";
 import swaggerUi from "swagger-ui-express";
 import { randomUUID } from "node:crypto";
-import type { AppConfig, District } from "@probmap/shared";
+import type { AppConfig, District } from "@fixmyjilla/shared";
 import { config } from "./config.ts";
 import { demoAccounts } from "./db/demo.ts";
 import { sql } from "./lib/db.ts";
@@ -75,7 +75,7 @@ export function createApp() {
   api.get("/events", eventStream());
   api.use(authRoutes, issueRoutes, communityRoutes, adminRoutes, askRoutes);
   api.get("/openapi.json", (_req, res) => void res.json(openapi()));
-  api.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi(), { customSiteTitle: "ProbMap API" }));
+  api.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi(), { customSiteTitle: "FixMyJilla API" }));
   app.use("/api/v1", api);
 
   app.use(() => {

@@ -9,7 +9,7 @@ import {
   type Person,
   type SessionUser,
   type Stats,
-} from "@probmap/shared";
+} from "@fixmyjilla/shared";
 import { hashPassword } from "../lib/auth.ts";
 import { sql } from "../lib/db.ts";
 import { AppError, conflict, notFound } from "../lib/errors.ts";
@@ -84,7 +84,7 @@ route(adminRoutes, { method: "get", path: "/admin/export.csv", tag, access: "adm
       ST_Y(i.location::geometry) AS lat, ST_X(i.location::geometry) AS lng, i.created_at, i.due_at, i.resolved_at
     FROM issues i JOIN districts d ON d.id = i.district_id WHERE i.duplicate_of IS NULL ${scope(user)} ORDER BY i.created_at DESC`.cursor(500);
   res.setHeader("content-type", "text/csv; charset=utf-8");
-  res.setHeader("content-disposition", 'attachment; filename="probmap-reports.csv"');
+  res.setHeader("content-disposition", 'attachment; filename="fixmyjilla-reports.csv"');
   res.write("ref,title,category,severity,status,district,supporters,priority,lat,lng,created_at,due_at,resolved_at\n");
   for await (const batch of rows) res.write(batch.map((r) => Object.values(r).map(csvCell).join(",")).join("\n") + "\n");
   res.end();

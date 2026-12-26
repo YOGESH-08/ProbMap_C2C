@@ -6,7 +6,7 @@ import {
   type Category,
   type IssueSummary,
   type Status,
-} from "@probmap/shared";
+} from "@fixmyjilla/shared";
 import { BadgeCheck, ImageOff, LoaderCircle } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";

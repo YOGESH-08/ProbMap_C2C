@@ -1,4 +1,4 @@
-import type { AskResult } from "@probmap/shared";
+import type { AskResult } from "@fixmyjilla/shared";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";

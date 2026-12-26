@@ -1,5 +1,5 @@
 {
-  "name": "@probmap/web",
+  "name": "@fixmyjilla/web",
   "version": "2.0.0",
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
   "dependencies": {
     "@fontsource-variable/overpass": "^5.0.0",
     "@fontsource-variable/overpass-mono": "^5.0.0",
-    "@probmap/shared": "*",
+    "@fixmyjilla/shared": "*",
     "@tanstack/react-query": "^5.108.0",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^1.96.0",

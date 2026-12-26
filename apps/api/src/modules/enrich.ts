@@ -1,4 +1,4 @@
-import type { Category } from "@probmap/shared";
+import type { Category } from "@fixmyjilla/shared";
 import { sql } from "../lib/db.ts";
 import { ml, toVector } from "../lib/ml.ts";
 import { deleteOriginal, publishPhoto, readOriginal } from "../lib/photos.ts";
