@@ -1,4 +1,6 @@
-# ProbMap
+# FixMyJilla
+
+![FixMyJilla](docs/images/wordmark.jpg)
 
 Report a street problem with a photo. Neighbours confirm it, the city fixes it, and everyone can see how long that took.
 
@@ -90,7 +92,7 @@ Needs Node 22.12+ and Python 3.12.
 npm install
 docker compose up -d --build db redis ml   # stop the full stack first if it is running
 echo DEMO_MODE=true > apps/api/.env
-npm run setup -w @probmap/api
+npm run setup -w @fixmyjilla/api
 ```
 
 Then run `npm run dev:api`, `npm run dev:worker` and `npm run dev:web` in three terminals and open http://localhost:5173.
@@ -119,4 +121,4 @@ Demo mode publishes working admin logins on the sign-in page. **Never turn it on
 
 ## Credits
 
-Built on ProbMap v1, a first-year team project. District scorecards, face blurring and community verification were inspired by [JunkSnap](https://github.com/Girish-Garg/JunkSnap); no code was taken from it. Map data © OpenStreetMap contributors, tiles by OpenFreeMap. Demo photo sources are in [`apps/api/seed`](apps/api/seed/SOURCES.md).
+FixMyJilla began as ProbMap, a first-year team project. District scorecards, face blurring and community verification were inspired by [JunkSnap](https://github.com/Girish-Garg/JunkSnap); no code was taken from it. Map data © OpenStreetMap contributors, tiles by OpenFreeMap. Demo photo sources are in [`apps/api/seed`](apps/api/seed/SOURCES.md).
