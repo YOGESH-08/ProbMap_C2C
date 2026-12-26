@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: FixMyJilla
+    type: file
+    updateIntervalSeconds: 10 # polling, because change notices do not reach containers on Windows
+    options: { path: /var/lib/grafana/dashboards }
