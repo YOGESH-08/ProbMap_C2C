@@ -130,9 +130,27 @@ flowchart LR
 ## Running it
 
 - **Health:** `/healthz` and `/readyz` on the API, `/healthz` on `ml`. The worker counts as healthy only if it finished a sweep in the last three minutes.
-- **Metrics:** Prometheus `/metrics` on `api` and `ml`, inside the network only. Latency is labelled by route pattern.
+- **Metrics:** `/metrics` on `api`, `worker` and `ml`, inside the network only. Latency is labelled by route pattern, so ids never create new series.
+- **Dashboard and alerts:** optional, with `docker compose --profile monitoring up -d`.
 - **Logs:** JSON with a request id, which error replies also carry. Tokens and cookies are redacted.
 - **CI:** lint, types, tests against a real database, then the whole stack with a real photo.
+
+### Monitoring
+
+```mermaid
+flowchart LR
+  parts["api replicas, worker, ml"] --> prom["Prometheus<br/>metrics and alert rules"]
+  exporters["PostgreSQL and Redis<br/>exporters"] --> prom
+  prom --> grafana["Grafana<br/>dashboard"]
+  prom --> am["Alertmanager<br/>groups, hides side effects"]
+  am -.->|if configured| discord["Discord"]
+```
+
+**Rules live in Prometheus, not Grafana,** so they are plain files that can be reviewed and tested.
+
+**Only the cause is sent.** When the database fails, so do the API and the worker. Alertmanager sends the database alert and holds back the rest.
+
+**Nothing watches the watcher.** If the whole machine goes down, so does monitoring. A real deployment needs a check from outside.
 
 ## Measured
 

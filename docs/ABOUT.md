@@ -33,6 +33,8 @@ Reporting a pothole usually fails in one of four ways:
 
 **Correct under concurrency.** Double submits, simultaneous reviews and competing edits are handled by constraints and locks, and tested with parallel requests against a real database.
 
+**It says when something is wrong.** A Grafana dashboard and eleven tested alerts cover the site, the background work and the AI.
+
 **It degrades instead of failing.** Without the model service people can still file reports, search and ask questions.
 
 ## How it was built

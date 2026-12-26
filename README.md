@@ -81,16 +81,28 @@ flowchart LR
 
 With three API replicas on one laptop it served 1,108 requests a second at 239 ms p95, with no failures ([details](docs/HLD.md#measured)). Scale with `docker compose up -d --scale api=3`.
 
+## Monitoring
+
+```bash
+docker compose --profile monitoring up -d
+```
+
+Open http://localhost:3001. The dashboard shows what visitors feel, photo processing and how the AI is behaving, next to anything that is wrong right now.
+
+![Grafana dashboard](docs/images/grafana.jpg)
+
+Eleven alerts cover outages, errors, slow pages, stuck photos, password guessing and a model that has gone quiet. Each says what residents notice and what to check first, and the rules have their own tests. To get them in Discord, set `ALERT_DISCORD_URL`.
+
 ## Built with
 
-React 19, TypeScript, Tailwind, MapLibre, Motion, Matter.js · Express 5, BullMQ, Redis · PostgreSQL 17 with PostGIS and pgvector · FastAPI, ONNX Runtime, CLIP, scikit-learn · Docker, GitHub Actions
+React 19, TypeScript, Tailwind, MapLibre, Motion, Matter.js · Express 5, BullMQ, Redis · PostgreSQL 17 with PostGIS and pgvector · FastAPI, ONNX Runtime, CLIP, scikit-learn · Docker, Prometheus, Grafana, GitHub Actions
 
 ```
 apps/web          React app
 apps/api          API, worker, migrations, demo data
 packages/shared   Rules, schemas and types used by both
 services/ml       Model service and training code
-infra             Database image, smoke test, load test
+infra             Database image, monitoring, smoke test, load test
 docs              About, HLD, LLD, model card
 ```
 
@@ -125,7 +137,7 @@ pytest
 
 ## Deploying
 
-Copy `.env.example` to `.env` and set every value. Outside demo mode the API refuses to start with the built-in secret or without secure cookies. Put it behind HTTPS.
+Copy `.env.example` to `.env` and set every value. Set `GRAFANA_PASSWORD` too if you use monitoring, and keep port 3001 private: the dashboard can be viewed without signing in. Outside demo mode the API refuses to start with the built-in secret or without secure cookies. Put it behind HTTPS.
 
 Demo mode publishes working admin logins on the sign-in page. **Never turn it on for a site with real data.**
 

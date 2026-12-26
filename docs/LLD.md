@@ -279,6 +279,33 @@ DBSCAN on great-circle distance: a cluster needs 4 open reports, each within 350
 
 Jobs are tried 5 times with growing delays. Job ids come from the row id, so the same work is not queued twice. Every step can be repeated safely.
 
+## Metrics and alerts
+
+| Metric | From | Shows |
+| --- | --- | --- |
+| `http_request_duration_seconds` | api | Traffic, errors and speed by route |
+| `ask_answers_total` | api | Answers from facts, worded by the LLM, rejected, unavailable |
+| `job_duration_seconds`, `queue_jobs` | worker | Job time, failures and backlog |
+| `photos_pending`, `photos_oldest_pending_seconds` | worker | Photos still hidden |
+| `reports_open`, `reports_overdue` | worker | State of the city |
+| `ml_inference_seconds`, `ml_predictions_total` | ml | Model speed, and what it says |
+
+Only the worker reads the database for metrics, so adding API replicas does not add queries.
+
+| Alert | Fires when | Level |
+| --- | --- | --- |
+| `ApiDown`, `DatabaseDown` | Unreachable for 1 minute | critical |
+| `HighErrorRate` | Over 5% of requests fail for 2 minutes, with real traffic | critical |
+| `RedisDown` | Unreachable for 1 minute | warning |
+| `WorkerDown`, `ModelDown` | Unreachable for 2 minutes | warning |
+| `SlowRequests` | 95th percentile over 0.5 s for 5 minutes | warning |
+| `PhotosStuck` | A photo has waited over 10 minutes | warning |
+| `ManyFailedSignIns` | Over 30 in 5 minutes | warning |
+| `ModelMostlySilent` | No suggestion for over 90% of photos in an hour | warning |
+| `AnswersRejected` | Over half of LLM answers fail the source check | warning |
+
+Outage rules use `absent(up == 1)`, not `up == 0`. A stopped container drops out of DNS, so its series disappears instead of turning to 0.
+
 ## What happens when
 
 | Situation | Result |
@@ -298,7 +325,8 @@ Jobs are tried 5 times with growing delays. Job ids come from the row id, so the
 | Suite | Tests | Covers |
 | --- | ---: | --- |
 | Shared rules | 7 | Status changes, priority, deadlines |
-| API | 38 | Real PostgreSQL: access, races, privacy, merging, Ask, Redis outage |
+| API | 39 | Real PostgreSQL: access, races, privacy, merging, Ask, Redis outage |
 | Web | 7 | Report form, shared refresh, page crashes |
 | Model service | 8 | Output shape, silence, blurring, clustering |
+| Alert rules | 8 scenarios | Healthy is quiet, one lost replica is quiet, real failures fire |
 | Smoke test | 8 checks | The whole stack with a real photo |
