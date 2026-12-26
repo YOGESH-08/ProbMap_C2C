@@ -59,22 +59,31 @@ LLM_URL=http://host.docker.internal:11434/v1 docker compose up -d
 
 ![A question answered from the reports](docs/images/ask.jpg)
 
-## Load
+## How it fits together
 
-50 users in a loop with no pauses, 30 seconds, everything on one laptop (`infra/load.js`):
+```mermaid
+flowchart LR
+  browser["React app"] --> nginx --> api["API<br/>Express, TypeScript"]
+  api --> pg[("PostgreSQL<br/>PostGIS, pgvector")]
+  api <--> redis[("Redis")]
+  redis --> worker["Worker<br/>BullMQ"]
+  worker --> ml["Model service<br/>FastAPI, ONNX"]
+  worker --> pg
+  api --> ml
+```
 
-| API replicas | Requests/s | p95 | Failed |
-| ---: | ---: | ---: | ---: |
-| 1 | 701 | 376 ms | 0 |
-| 3 | 1,108 | 239 ms | 0 |
+| Read | For |
+| --- | --- |
+| [About the project](docs/ABOUT.md) | The problem, who it is for, what is worth a look |
+| [High-level design](docs/HLD.md) | Parts, data flow, decisions, security |
+| [Low-level design](docs/LLD.md) | Tables, endpoints, algorithms, edge cases |
+| [Model card](docs/MODEL_CARD.md) | How the photo model was tested, and its limits |
 
-Scale with `docker compose up -d --scale api=3`.
+With three API replicas on one laptop it served 1,108 requests a second at 239 ms p95, with no failures ([details](docs/HLD.md#measured)). Scale with `docker compose up -d --scale api=3`.
 
 ## Built with
 
 React 19, TypeScript, Tailwind, MapLibre, Motion, Matter.js · Express 5, BullMQ, Redis · PostgreSQL 17 with PostGIS and pgvector · FastAPI, ONNX Runtime, CLIP, scikit-learn · Docker, GitHub Actions
-
-[Architecture and decisions](docs/ARCHITECTURE.md)
 
 ```
 apps/web          React app
@@ -82,6 +91,7 @@ apps/api          API, worker, migrations, demo data
 packages/shared   Rules, schemas and types used by both
 services/ml       Model service and training code
 infra             Database image, smoke test, load test
+docs              About, HLD, LLD, model card
 ```
 
 ## Develop
