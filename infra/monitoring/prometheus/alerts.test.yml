@@ -1,0 +1,81 @@
+# promtool test rules alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 10s
+tests:
+  - name: everything healthy is quiet
+    interval: 10s
+    input_series:
+      - { series: 'up{job="api", instance="a"}', values: "1x90" }
+      - { series: 'up{job="worker"}', values: "1x90" }
+      - { series: 'up{job="ml"}', values: "1x90" }
+      - { series: "pg_up", values: "1x90" }
+      - { series: "redis_up", values: "1x90" }
+      - { series: 'http_request_duration_seconds_count{job="api", route="/issues", status="200"}', values: "0+10x90" }
+      - { series: 'photos_oldest_pending_seconds', values: "5x90" }
+    alert_rule_test:
+      - { eval_time: 14m, alertname: ApiDown, exp_alerts: [] }
+      - { eval_time: 14m, alertname: DatabaseDown, exp_alerts: [] }
+      - { eval_time: 14m, alertname: RedisDown, exp_alerts: [] }
+      - { eval_time: 14m, alertname: WorkerDown, exp_alerts: [] }
+      - { eval_time: 14m, alertname: ModelDown, exp_alerts: [] }
+      - { eval_time: 14m, alertname: HighErrorRate, exp_alerts: [] }
+      - { eval_time: 14m, alertname: PhotosStuck, exp_alerts: [] }
+
+  - name: losing one of two replicas does not page, losing both does
+    interval: 10s
+    input_series:
+      - { series: 'up{job="api", instance="a"}', values: "1x12 0x60" }
+      - { series: 'up{job="api", instance="b"}', values: "1x36 _x36" }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ApiDown"}) or vector(0)', eval_time: 5m, exp_samples: [{ value: 0 }] }
+      - { expr: 'count(ALERTS{alertname="ApiDown", alertstate="firing"})', eval_time: 13m, exp_samples: [{ value: 1 }] }
+
+  - name: errors page only when there is real traffic
+    interval: 10s
+    input_series:
+      - { series: 'http_request_duration_seconds_count{job="api", route="/issues", status="200"}', values: "0+9x60" }
+      - { series: 'http_request_duration_seconds_count{job="api", route="/issues", status="500"}', values: "0+1x60" }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="HighErrorRate", alertstate="firing"})', eval_time: 9m, exp_samples: [{ value: 1 }] }
+  - name: one failure on a quiet night stays quiet
+    interval: 10s
+    input_series:
+      - { series: 'http_request_duration_seconds_count{job="api", route="/issues", status="500"}', values: "0x20 1x40" }
+    alert_rule_test:
+      - { eval_time: 6m, alertname: HighErrorRate, exp_alerts: [] }
+
+  - name: slow model routes are left out of the latency alert
+    interval: 10s
+    input_series:
+      - { series: 'http_request_duration_seconds_bucket{job="api", route="/issues/assist", le="5"}', values: "0+10x90" }
+      - { series: 'http_request_duration_seconds_bucket{job="api", route="/issues/assist", le="+Inf"}', values: "0+10x90" }
+      - { series: 'http_request_duration_seconds_bucket{job="api", route="/issues", le="0.1"}', values: "0+10x90" }
+      - { series: 'http_request_duration_seconds_bucket{job="api", route="/issues", le="+Inf"}', values: "0+10x90" }
+    alert_rule_test:
+      - { eval_time: 14m, alertname: SlowRequests, exp_alerts: [] }
+
+  - name: a stuck photo and password guessing
+    interval: 10s
+    input_series:
+      - { series: 'photos_oldest_pending_seconds', values: "0+10x100" }
+      - { series: 'http_request_duration_seconds_count{job="api", route="/auth/login", status="401"}', values: "0+2x100" }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PhotosStuck", alertstate="firing"})', eval_time: 13m, exp_samples: [{ value: 1 }] }
+      - { expr: 'count(ALERTS{alertname="ManyFailedSignIns", alertstate="firing"})', eval_time: 13m, exp_samples: [{ value: 1 }] }
+
+  - name: a model that is half silent is normal, nearly always silent is not
+    interval: 1m
+    input_series:
+      - { series: 'ml_predictions_total{category="abstained"}', values: "0+1x60 60+20x60" }
+      - { series: 'ml_predictions_total{category="pothole"}', values: "0+1x60 60+0x60" }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ModelMostlySilent"}) or vector(0)', eval_time: 60m, exp_samples: [{ value: 0 }] }
+      - { expr: 'count(ALERTS{alertname="ModelMostlySilent", alertstate="firing"})', eval_time: 118m, exp_samples: [{ value: 1 }] }
+
+  - name: an LLM that keeps inventing things
+    interval: 1m
+    input_series:
+      - { series: 'ask_answers_total{outcome="rejected"}', values: "0+3x60" }
+      - { series: 'ask_answers_total{outcome="model"}', values: "0+1x60" }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="AnswersRejected", alertstate="firing"})', eval_time: 40m, exp_samples: [{ value: 1 }] }
