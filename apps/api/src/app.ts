@@ -11,6 +11,7 @@ import { config } from "./config.ts";
 import { demoAccounts } from "./db/demo.ts";
 import { sql } from "./lib/db.ts";
 import { AppError, notFound } from "./lib/errors.ts";
+import { limiterRedis } from "./lib/limits.ts";
 import { log } from "./lib/log.ts";
 import { readPublic } from "./lib/photos.ts";
 import { CHANNEL, redis, redisConnection } from "./lib/redis.ts";
@@ -125,4 +126,5 @@ function eventStream() {
 export const closeConnections = async () => {
   await sql.end({ timeout: 5 });
   redis.disconnect();
+  limiterRedis?.disconnect();
 };

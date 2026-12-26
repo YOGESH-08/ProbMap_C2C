@@ -1,10 +1,10 @@
-import { Redis } from "ioredis";
+import { Redis, type RedisOptions } from "ioredis";
 import { Queue } from "bullmq";
 import { config } from "../config.ts";
 import { log } from "./log.ts";
 
-export const redisConnection = () => {
-  const client = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
+export const redisConnection = (options: RedisOptions = {}) => {
+  const client = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null, ...options });
   client.on("error", (err) => log.error({ err }, "redis"));
   return client;
 };
