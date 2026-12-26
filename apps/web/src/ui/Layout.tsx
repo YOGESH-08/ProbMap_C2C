@@ -1,4 +1,4 @@
-import type { Notification } from "@probmap/shared";
+import type { Notification } from "@fixmyjilla/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Moon, Plus, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -8,6 +8,7 @@ import { ago } from "../lib/format.ts";
 import { useLiveUpdates } from "../lib/live.ts";
 import { useSession } from "../lib/session.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
+import { Wordmark } from "./Wordmark.tsx";
 import { Arrive, PageIn, TabLine } from "./motion.tsx";
 
 function useTheme() {
@@ -91,9 +92,9 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-sheet focus:p-3">Skip to content</a>
       <header className="sticky top-0 z-20 border-b border-line bg-sheet">
-        <div className="flex flex-wrap items-center gap-x-5 px-4">
-          <Link to="/" className="flex items-center gap-2 py-2.5 text-xl font-extrabold tracking-tight">
-            <img src="/favicon.svg" alt="" className="size-7" /> ProbMap
+        <div className="flex flex-wrap items-center gap-x-2 px-4 sm:gap-x-5">
+          <Link to="/" className="flex items-center gap-2 py-2.5 text-[1.2rem] sm:text-[1.4rem]">
+            <img src="/favicon.svg" alt="" className="size-6 sm:size-7" /> <Wordmark />
           </Link>
           <nav aria-label="Main" className="order-last -mx-4 flex w-screen gap-5 scroll-x px-4 sm:order-none sm:mx-0 sm:w-auto sm:px-0">
             {tab("/map", "Map")}
@@ -103,15 +104,15 @@ export function Layout() {
             {isStaff && tab("/desk", "Desk")}
             {user?.role === "superadmin" && tab("/staff", "Staff")}
           </nav>
-          <div className="ml-auto flex items-center gap-1 py-2">
+          <div className="ml-auto flex items-center py-2 sm:gap-1">
             <button className="btn btn-quiet px-2" onClick={toggleTheme} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}>
               {theme === "dark" ? <Sun size={19} aria-hidden /> : <Moon size={19} aria-hidden />}
             </button>
             {user && <Notifications />}
-            {ready && !user && <Link to="/sign-in" className="btn btn-quiet">Sign in</Link>}
+            {ready && !user && <Link to="/sign-in" className="btn btn-quiet px-2.5">Sign in</Link>}
             {isStaff && <Link to="/me" className="btn btn-quiet">Account</Link>}
             {!isStaff && pathname !== "/report" && (
-              <Link to="/report" className="btn btn-mark"><Plus size={18} aria-hidden /> Report</Link>
+              <Link to="/report" className="btn btn-mark"><Plus size={18} className="max-sm:hidden" aria-hidden /> Report</Link>
             )}
           </div>
         </div>

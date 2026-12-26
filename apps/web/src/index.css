@@ -101,6 +101,16 @@
   * { animation: none !important; transition: none !important; }
 }
 
+/* The name. */
+.wordmark { display: inline-flex; align-items: baseline; font-weight: 900; letter-spacing: -0.045em; line-height: 1; white-space: nowrap; }
+.wordmark-my {
+  margin-inline: 0.09em 0.07em; padding: 0.1em 0.17em 0.02em; border-radius: 0.14em;
+  background: #ffc629; color: #1a1d21; rotate: -7deg; transition: rotate 420ms linear(0, 0.6 14%, 1.25 32%, 0.9 52%, 1.04 72%, 1);
+}
+.wordmark-jilla { color: var(--mark); }
+a:hover > .wordmark .wordmark-my { rotate: 6deg; }
+.street .wordmark-jilla { color: #ff4f9a; }
+
 /* Landing page. It is a street in both themes, so these colours do not switch. */
 .street {
   --tar: #1a1d21;

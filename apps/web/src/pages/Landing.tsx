@@ -1,4 +1,4 @@
-import { VERIFY_AT, type IssueSummary, type Page, type Scorecard } from "@probmap/shared";
+import { VERIFY_AT, type IssueSummary, type Page, type Scorecard } from "@fixmyjilla/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BadgeCheck, Check } from "lucide-react";
 import { useInView, useScroll, useSpring, useTransform } from "motion/react";
@@ -9,6 +9,7 @@ import { duration } from "../lib/format.ts";
 import { CategoryTag, Mark, Photo } from "../ui/kit.tsx";
 import { MarkPit } from "../ui/MarkPit.tsx";
 import { Count, DROP, SETTLE, m } from "../ui/motion.tsx";
+import { Wordmark } from "../ui/Wordmark.tsx";
 import { SprayMark } from "../ui/SprayMark.tsx";
 
 export default function Landing() {
@@ -31,14 +32,19 @@ export default function Landing() {
           <MarkPit />
         </div>
       </section>
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-muted">
-        <span>ProbMap, Chennai</span>
-        <nav aria-label="Footer" className="flex flex-wrap gap-5 font-semibold">
-          <Link to="/ask" className="hover:text-ink">Ask a question</Link>
-          <Link to="/me" className="hover:text-ink">Volunteer</Link>
-          <Link to="/sign-in" className="hover:text-ink">City staff</Link>
-          <a href="/api/v1/docs" className="hover:text-ink">API</a>
+      <footer className="street overflow-hidden">
+        <div className="mx-auto max-w-6xl px-4 pt-14 pb-8">
+          <m.div initial={{ opacity: 0, y: 60 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={DROP}>
+            <Wordmark className="text-[min(17.5vw,13.2rem)]" />
+          </m.div>
+        <nav aria-label="Footer" className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 font-semibold text-[var(--dust)]">
+          <span className="mr-auto">Chennai</span>
+          <Link to="/ask" className="hover:text-[var(--paint)]">Ask a question</Link>
+          <Link to="/me" className="hover:text-[var(--paint)]">Volunteer</Link>
+          <Link to="/sign-in" className="hover:text-[var(--paint)]">City staff</Link>
+          <a href="/api/v1/docs" className="hover:text-[var(--paint)]">API</a>
         </nav>
+        </div>
       </footer>
     </main>
   );
