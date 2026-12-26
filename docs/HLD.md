@@ -1,19 +1,57 @@
-# Architecture
+# High-level design
+
+What the parts are, how they talk, and why. For tables, endpoints and algorithms, see the [low-level design](LLD.md).
+
+## Goals
+
+| Goal | How it is met |
+| --- | --- |
+| Filing a report must always work | The model, queue and LLM are all optional at that moment |
+| Never publish a face or a location trail | Photos are private until re-encoded and blurred |
+| Never show an invented answer | Model output has an "I don't know". LLM output is checked against its sources. |
+| Changes in access apply at once | Role and district are read from the database on every request |
+| One command to run | Docker Compose, with no accounts or keys |
+
+## System context
 
 ```mermaid
 flowchart LR
-  browser["React app"] -->|HTTPS| nginx
-  nginx --> api["API<br/>Express, TypeScript"]
-  api --> pg[("PostgreSQL<br/>PostGIS + pgvector")]
-  api -->|enqueue| redis[("Redis")]
-  redis -->|BullMQ| worker["Worker"]
-  worker --> ml["ML service<br/>FastAPI, ONNX"]
-  worker --> pg
-  api -->|assist, search| ml
-  worker -->|publish| redis
-  redis -->|subscribe| api
-  api -.->|server-sent events| browser
+  people["Visitors, residents,<br/>volunteers"] --> app["FixMyJilla"]
+  staff["District admins,<br/>superadmin"] --> app
+  people -.->|map tiles| tiles["OpenFreeMap"]
+  app -.->|optional| llm["LLM server<br/>OpenAI-compatible"]
 ```
+
+Those are the only two outside services at run time. The model weights are downloaded when the image is built.
+
+## Containers
+
+```mermaid
+flowchart LR
+  browser["Browser<br/>React app"] --> nginx["web<br/>nginx"]
+  nginx -->|/api| api["api<br/>Express, TypeScript"]
+  api --> pg[("db<br/>PostgreSQL, PostGIS, pgvector")]
+  api <-->|rate limits, jobs, events| redis[("redis")]
+  api -->|assist, search, hotspots| ml["ml<br/>FastAPI, ONNX"]
+  redis -->|jobs| worker["worker<br/>BullMQ"]
+  worker --> ml
+  worker --> pg
+  api --- files[("photo volume")]
+  worker --- files
+  setup["setup<br/>runs once"] --> pg
+```
+
+| Container | Job | If it stops |
+| --- | --- | --- |
+| **web** | Serves the app, forwards `/api`, sets the security headers | The site is down |
+| **api** | All rules, access control and reads. Holds no state, so it can be scaled. | The site is down unless another replica is running |
+| **worker** | Blurs faces, analyses photos, refreshes priorities, retries lost work | New photos stay hidden until it returns |
+| **ml** | Classifies photos, embeds photos and text, blurs faces, clusters points | No suggestions or hotspots. Search uses keywords only. |
+| **db** | The only source of truth | The site is down |
+| **redis** | Job queue, rate-limit counters, live events | Reports are still saved and processed later. Live updates pause. |
+| **setup** | Migrations, districts and demo data, then exits | Nothing else starts |
+
+Only `web` is open to the network. The database, Redis and `ml` ports are bound to `127.0.0.1` for development, and `api` has no host port.
 
 ## Filing a report
 
@@ -21,39 +59,98 @@ flowchart LR
 sequenceDiagram
   participant B as Browser
   participant A as API
+  participant D as PostgreSQL
+  participant Q as Redis
   participant W as Worker
   participant M as ML
-  B->>A: photo + location (assist)
-  A->>M: embed, classify
+  B->>A: photo and location (assist)
+  A->>M: classify and embed
+  A->>D: similar photos within 60 m
   A-->>B: suggested category, likely duplicates
-  B->>A: file report (clientRequestId)
-  A->>A: re-encode photo, drop EXIF, store privately
+  B->>A: file report
+  A->>A: re-encode photo, drop metadata, keep private
+  A->>D: save report and first timeline entry
+  A->>Q: enrich job
   A-->>B: 201, photo not public yet
-  A->>W: enrich job
-  W->>M: blur faces, embed
+  Q->>W: enrich job
+  W->>M: blur faces, classify, embed
+  W->>D: save embedding, mark photo ready
   W->>W: publish blurred photo, delete original
-  W-->>B: live update
+  W->>Q: event
+  Q->>A: event
+  A-->>B: live update
+```
+
+## Asking a question
+
+```mermaid
+flowchart LR
+  q["Question"] --> read["Read into filters<br/>district, category, status, overdue"]
+  read --> sql["SQL<br/>exact count and rows"]
+  read -->|leftover words| hybrid["Hybrid search<br/>keywords and photos"]
+  hybrid --> sql
+  sql --> facts["Answer from facts<br/>shown at once"]
+  facts -->|if an LLM is set up| llm["LLM words the facts"]
+  llm --> check{"Citations and<br/>numbers check out?"}
+  check -->|yes| better["Worded answer"]
+  check -->|no| facts
 ```
 
 ## Decisions
 
-**PostgreSQL instead of MongoDB.** Version 1 stored reports as documents, but everything here is relational: supports, claims, history, roles. PostGIS answers "within 60 m", pgvector answers "looks alike", and one query can ask both. Constraints do real work: a partial unique index is what guarantees one fix in review per report.
+**PostgreSQL instead of MongoDB.** Everything here is relational: supports, claims, history, roles. PostGIS answers "within 60 m", pgvector answers "looks alike", and one query can ask both. Constraints do real work: a partial unique index guarantees one fix in review per report.
 
-**A queue, but the queue is not the source of truth.** `ai_status = 'pending'` in the database is. If Redis is down at submit time the report is still saved, and a sweep picks it up later. Jobs can run twice safely.
+**The queue is not the source of truth.** `ai_status` in the database is. If a job is lost, a sweep every minute finds the row and queues it again. Jobs can run twice safely.
 
-**The model can fail without taking reporting down.** With the ML service stopped, reports are still accepted, search becomes keyword-only, and the form says suggestions are unavailable. No made-up result is ever shown. New photos stay hidden until faces can be blurred.
+**A separate Python service.** The model tools live in Python and use the CPU heavily. Keeping them apart means inference cannot stall the API, and each side can be scaled alone.
 
-**Priority is a formula, not a model.** There is no ground truth for priority, so a learned score would be a guess nobody could check. The page shows how each score adds up. Support is logarithmic, so a large group cannot take over the queue.
+**Priority is a formula, not a model.** There is no ground truth for priority, so a learned score would be a guess nobody could check. The page shows how each score adds up.
 
-**Hybrid search by rank, not score.** Keyword and CLIP scores are not comparable, so results are joined with reciprocal rank fusion, which only uses positions.
+**Server-sent events instead of WebSockets.** Updates only go one way, and events work over plain HTTP. They carry an id and a type, and the browser refetches through the normal API, so access rules apply in one place.
 
-**Sessions.** The access token lives 15 minutes in memory. The refresh token is an HttpOnly, SameSite=Strict cookie, stored hashed and changed on each use. Presenting an old one ends the whole login. Roles are read from the database on every request, so removing an admin works at once.
+**The LLM is last and optional.** It never picks the reports or the count. Any OpenAI-compatible server works, including a local one.
 
-**One route definition.** `route()` takes the access level, schemas and handler, and produces the guard, the validation, the types and the OpenAPI document. A test reads that document and tries every admin route as a citizen.
+**One repository.** Rules such as the allowed status changes are written once and used by both the API and the browser.
 
-## What would change at larger scale
+## Security
 
-- Photos are on a shared volume. More than one host needs object storage behind `lib/photos.ts`.
-- `/issues/map` returns up to 5,000 points. Past that, serve vector tiles with `ST_AsMVT`.
-- DBSCAN is O(n²) and capped at 5,000 points. `ST_ClusterDBSCAN` would move it into the database.
-- Scorecards are computed per request. They would become a materialised view.
+| Risk | Defence |
+| --- | --- |
+| Forged tokens | HS256 signatures with a fixed algorithm. A test sends unsigned and wrongly signed tokens. |
+| Stolen refresh token | HttpOnly, SameSite=Strict cookie, stored hashed, replaced on each use. Reusing an old one ends the whole login. |
+| Reaching another district | Every admin action checks the report's district |
+| A route shipped without a guard | Access level is a required part of each route. A test tries every admin route as a citizen. |
+| Harmful uploads | 8 MB limit, 50 megapixel limit, re-encoded to WebP |
+| SQL injection | Parameterised queries throughout |
+| Script injection | React escaping and a Content-Security-Policy |
+| Password guessing | Argon2, Redis rate limits, same reply for a wrong password and an unknown email |
+| Spreadsheet formulas in the CSV | Risky cells are prefixed and quoted |
+| Instructions hidden in report titles | Titles are passed to the LLM as data, it has no tools, and its answer is checked |
+
+## Running it
+
+- **Health:** `/healthz` and `/readyz` on the API, `/healthz` on `ml`. The worker counts as healthy only if it finished a sweep in the last three minutes.
+- **Metrics:** Prometheus `/metrics` on `api` and `ml`, inside the network only. Latency is labelled by route pattern.
+- **Logs:** JSON with a request id, which error replies also carry. Tokens and cookies are redacted.
+- **CI:** lint, types, tests against a real database, then the whole stack with a real photo.
+
+## Measured
+
+50 users looping with no pauses for 30 seconds, all on one laptop:
+
+| API replicas | Requests/s | p95 | Failed |
+| ---: | ---: | ---: | ---: |
+| 1 | 701 | 376 ms | 0 |
+| 3 | 1,108 | 239 ms | 0 |
+
+## Limits and next steps
+
+| Today | At larger scale |
+| --- | --- |
+| Photos on a shared volume | Object storage, behind `lib/photos.ts` |
+| The map loads up to 5,000 points | Vector tiles with `ST_AsMVT` |
+| Clustering is O(n²), capped at 5,000 points | `ST_ClusterDBSCAN` in the database |
+| Scorecards are computed on each request | A materialised view |
+| Districts are the nearest centre point | Real boundary polygons |
+| No email verification or password reset | Needs an email provider |
+| Expired refresh tokens are never deleted | A daily cleanup job |
