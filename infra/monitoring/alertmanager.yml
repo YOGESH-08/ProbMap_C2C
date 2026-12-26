@@ -1,0 +1,24 @@
+# The receiver line is switched to "discord" at start when ALERT_DISCORD_URL is set.
+route:
+  receiver: none
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+# One broken part sets off others. Only the cause is sent.
+inhibit_rules:
+  - source_matchers: [alertname = DatabaseDown]
+    target_matchers: ['alertname =~ "ApiDown|WorkerDown|HighErrorRate|SlowRequests|PhotosStuck"']
+  - source_matchers: ['alertname =~ "RedisDown|ModelDown|WorkerDown"']
+    target_matchers: [alertname = PhotosStuck]
+  - source_matchers: [alertname = RedisDown]
+    target_matchers: [alertname = WorkerDown]
+
+receivers:
+  - name: none
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /tmp/discord_url
+        title: '{{ if eq .Status "firing" }}Problem{{ else }}Fixed{{ end }}: {{ .CommonAnnotations.summary }}'
+        message: "{{ range .Alerts }}{{ .Annotations.description }}\n{{ end }}"
