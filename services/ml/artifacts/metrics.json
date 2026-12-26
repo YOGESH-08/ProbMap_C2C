@@ -1,0 +1,158 @@
+{
+  "version": "head-cd5d1363e2",
+  "training_photos": {
+    "bins/garbage": 200,
+    "grey/pothole": 200,
+    "india/none": 49,
+    "india/pothole": 194,
+    "issues/road_sign": 400,
+    "issues/vandalism": 400,
+    "litter/garbage": 291,
+    "street/none": 347,
+    "street/pothole": 326,
+    "streetview/none": 200
+  },
+  "chosen": {
+    "how": "leave-one-source-out",
+    "C": 1,
+    "zero_shot_prior_weight": 100,
+    "temperature": 2,
+    "target_precision": 0.9,
+    "min_confidence": 0.69,
+    "min_familiarity": 0.62,
+    "duplicate_similarity": 0.88
+  },
+  "unseen_sources": {
+    "bins": {
+      "photos": 200,
+      "problems": {
+        "n": 200,
+        "blended_accuracy": 0.76,
+        "trained_only_accuracy": 0.54,
+        "zero_shot_accuracy": 0.74,
+        "answered": 0.355,
+        "correct_when_answered": 1.0
+      }
+    },
+    "grey": {
+      "photos": 200,
+      "problems": {
+        "n": 200,
+        "blended_accuracy": 0.825,
+        "trained_only_accuracy": 0.71,
+        "zero_shot_accuracy": 0.765,
+        "answered": 0.415,
+        "correct_when_answered": 1.0
+      }
+    },
+    "india": {
+      "photos": 243,
+      "problems": {
+        "n": 194,
+        "blended_accuracy": 0.995,
+        "trained_only_accuracy": 0.923,
+        "zero_shot_accuracy": 0.979,
+        "answered": 0.732,
+        "correct_when_answered": 1.0
+      },
+      "ordinary_streets": {
+        "n": 49,
+        "left_alone": 0.939
+      }
+    },
+    "litter": {
+      "photos": 291,
+      "problems": {
+        "n": 291,
+        "blended_accuracy": 0.732,
+        "trained_only_accuracy": 0.357,
+        "zero_shot_accuracy": 0.838,
+        "answered": 0.23,
+        "correct_when_answered": 1.0
+      }
+    },
+    "street": {
+      "photos": 673,
+      "problems": {
+        "n": 326,
+        "blended_accuracy": 0.985,
+        "trained_only_accuracy": 0.902,
+        "zero_shot_accuracy": 0.988,
+        "answered": 0.92,
+        "correct_when_answered": 0.997
+      },
+      "ordinary_streets": {
+        "n": 347,
+        "left_alone": 0.72
+      }
+    },
+    "streetview": {
+      "photos": 200,
+      "ordinary_streets": {
+        "n": 200,
+        "left_alone": 0.84
+      }
+    }
+  },
+  "random_split_for_contrast": {
+    "n": 523,
+    "macro_f1": 0.886,
+    "macro_f1_95ci": [
+      0.856,
+      0.912
+    ],
+    "zero_shot_macro_f1": 0.655,
+    "confusion": {
+      "labels": [
+        "garbage",
+        "none",
+        "pothole",
+        "road_sign",
+        "vandalism"
+      ],
+      "rows_true": [
+        [
+          88,
+          3,
+          1,
+          4,
+          3
+        ],
+        [
+          6,
+          85,
+          19,
+          10,
+          0
+        ],
+        [
+          1,
+          0,
+          139,
+          3,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          77,
+          3
+        ],
+        [
+          1,
+          1,
+          0,
+          3,
+          75
+        ]
+      ]
+    }
+  },
+  "not_measured": "road_sign and vandalism come from one source each, so their transfer is unknown.",
+  "duplicates": {
+    "note": "Positives are simulated second views, not real repeat reports.",
+    "recall": 0.821,
+    "false_match_rate_same_class": 0.012
+  }
+}
