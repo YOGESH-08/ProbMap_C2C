@@ -1,0 +1,103 @@
+# critical: residents cannot use the site. warning: something is degraded and will get worse.
+# Every alert says what residents notice and what to check first.
+groups:
+  - name: services
+    rules:
+      - alert: ApiDown
+        # A stopped container drops out of DNS, so a missing target has to count as down.
+        expr: absent(up{job="api"} == 1)
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The API is down
+          description: Nobody can load or file reports. Check `docker compose logs api`.
+      - alert: DatabaseDown
+        expr: absent(pg_up == 1)
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The database is not answering
+          description: The whole site fails without it. Check `docker compose logs db` and free disk space.
+      - alert: RedisDown
+        expr: absent(redis_up == 1)
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: Redis is not answering
+          description: Reports are still saved, but photos are not processed, live updates stop and rate limits are off.
+      - alert: WorkerDown
+        expr: absent(up{job="worker"} == 1)
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: The worker is down
+          description: New photos stay hidden because faces are not being blurred. Check `docker compose logs worker`.
+      - alert: ModelDown
+        expr: absent(up{job="ml"} == 1)
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: The model service is down
+          description: No category suggestions, search is keywords only, and new photos stay hidden.
+
+  - name: experience
+    rules:
+      - alert: HighErrorRate
+        # The traffic floor stops one failed request on a quiet night from paging anyone.
+        expr: |
+          sum(rate(http_request_duration_seconds_count{job="api", status=~"5.."}[5m]))
+            / sum(rate(http_request_duration_seconds_count{job="api"}[5m])) > 0.05
+          and sum(rate(http_request_duration_seconds_count{job="api"}[5m])) > 0.1
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of requests are failing"
+          description: Search the API logs for "unhandled error". Each one carries a request id.
+      - alert: SlowRequests
+        # Routes that wait for a model are slow by nature and would hide everything else.
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(http_request_duration_seconds_bucket{job="api", route!~"/issues/assist|/ask/elaborate|/readyz|/healthz|/metrics"}[5m])
+          )) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "1 in 20 requests takes over {{ $value | humanizeDuration }}"
+          description: See "Slowest routes" on the dashboard. Adding a replica helps if the CPU is busy.
+      - alert: PhotosStuck
+        expr: photos_oldest_pending_seconds > 600
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "A photo has waited {{ $value | humanizeDuration }}"
+          description: Photos normally take seconds. Check the worker logs for "job failed".
+
+  - name: abuse-and-model
+    rules:
+      - alert: ManyFailedSignIns
+        expr: sum(increase(http_request_duration_seconds_count{job="api", route="/auth/login", status="401"}[5m])) > 30
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} failed sign-ins in 5 minutes"
+          description: Possibly someone guessing passwords. Rate limits apply per address, so look for many addresses.
+      - alert: ModelMostlySilent
+        # Silence is normal for unclear photos. Nearly always silent suggests photos unlike the training data.
+        expr: |
+          sum(increase(ml_predictions_total{category="abstained"}[1h]))
+            / sum(increase(ml_predictions_total[1h])) > 0.9
+          and sum(increase(ml_predictions_total[1h])) > 20
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "The photo model stayed silent on {{ $value | humanizePercentage }} of photos"
+          description: Look at recent photos. A new camera, season or place may need new training data.
+      - alert: AnswersRejected
+        expr: |
+          sum(increase(ask_answers_total{outcome="rejected"}[30m]))
+            / sum(increase(ask_answers_total{outcome=~"model|rejected"}[30m])) > 0.5
+          and sum(increase(ask_answers_total{outcome=~"model|rejected"}[30m])) > 5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of LLM answers failed the source check"
+          description: Residents still get the plain answer. Try a stronger LLM_MODEL.

@@ -1,77 +1,155 @@
+name: fixmyjilla
+
+x-app: &app
+  image: fixmyjilla-api
+  # Built once, by `setup`. Several services building one tag race and fail on a first run.
+  pull_policy: never
+  environment: &app-env
+    NODE_ENV: production
+    DATABASE_URL: postgres://fixmyjilla:${POSTGRES_PASSWORD:-fixmyjilla}@db:5432/fixmyjilla
+    REDIS_URL: redis://redis:6379
+    ML_URL: http://ml:8000
+    UPLOAD_DIR: /data/uploads
+    # Optional, for written answers in "Ask". With Ollama on this machine: http://host.docker.internal:11434/v1
+    LLM_URL: ${LLM_URL:-}
+    LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    # Demo mode is what lets this start with no configuration. See README, "Deploying".
+    DEMO_MODE: ${DEMO_MODE:-true}
+    JWT_SECRET: ${JWT_SECRET:-development-only-secret-do-not-deploy}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  volumes: [uploads:/data/uploads]
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  restart: unless-stopped
+
 services:
-  mongodb:
-    image: mongo:7
-    container_name: probmap-mongodb
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
+  db:
+    build: ./infra/db
+    image: fixmyjilla-db
     environment:
-      - MONGO_INITDB_DATABASE=probmap
+      POSTGRES_USER: fixmyjilla
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fixmyjilla}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [db:/var/lib/postgresql/data]
     healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: [CMD-SHELL, "pg_isready -U fixmyjilla -h 127.0.0.1"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
 
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: probmap-backend
-    ports:
-      - "5000:5000"
-    environment:
-      - NODE_ENV=development
-      - PORT=5000
-      - MONGODB_URI=mongodb://mongodb:27017/probmap
-      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
-      - FIREBASE_CLIENT_EMAIL=${FIREBASE_CLIENT_EMAIL}
-      - FIREBASE_PRIVATE_KEY=${FIREBASE_PRIVATE_KEY}
-      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
-      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
-      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - FRONTEND_URL=http://localhost:5173
-      - ADMIN_URL=http://localhost:5174
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, "yes", --maxmemory-policy, noeviction]
+    ports: ["127.0.0.1:6380:6379"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  ml:
+    build: ./services/ml
+    image: fixmyjilla-ml
+    ports: ["127.0.0.1:8000:8000"]
+    restart: unless-stopped
+
+  setup:
+    <<: *app
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    pull_policy: build
+    command: [node, dist/setup.js]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    # No host port, so it can be scaled: docker compose up -d --scale api=3
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    command: [node, dist/worker.js]
+    healthcheck:
+      # The worker touches this file after each sweep, so a stuck worker shows as unhealthy.
+      test: [CMD-SHELL, "find /tmp/worker-alive -mmin -3 | grep -q ."]
+      interval: 5s
+      start_period: 60s
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      ml: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: fixmyjilla-web
+    ports: ["8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+  # Monitoring is optional: docker compose --profile monitoring up -d
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=15d]
+    ports: ["127.0.0.1:9090:9090"]
     volumes:
-      - ./backend/src:/app/src
-    depends_on:
-      mongodb:
-        condition: service_healthy
+      - ./infra/monitoring/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
     restart: unless-stopped
 
-  frontend:
-    build:
-      context: ./frontend/my-react-app
-      dockerfile: Dockerfile
-    container_name: probmap-frontend
-    ports:
-      - "5173:5173"
-    environment:
-      - VITE_API_URL=http://localhost:5000
-      - VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}
-      - VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}
-      - VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}
-    depends_on:
-      - backend
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    profiles: [monitoring]
+    environment: { ALERT_DISCORD_URL: "${ALERT_DISCORD_URL:-}" }
+    entrypoint: [/bin/sh, -c]
+    command:
+      - |
+        cp /etc/alertmanager/alertmanager.yml /tmp/config.yml
+        if [ -n "$$ALERT_DISCORD_URL" ]; then
+          printf %s "$$ALERT_DISCORD_URL" > /tmp/discord_url
+          sed -i 's/^  receiver: none/  receiver: discord/' /tmp/config.yml
+        fi
+        exec /bin/alertmanager --config.file=/tmp/config.yml --storage.path=/alertmanager
+    ports: ["127.0.0.1:9093:9093"]
+    volumes: ["./infra/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
     restart: unless-stopped
 
-  admin:
-    build:
-      context: ./Admin/admin
-      dockerfile: Dockerfile
-    container_name: probmap-admin
-    ports:
-      - "5174:5174"
+  grafana:
+    image: grafana/grafana:13.1.0
+    profiles: [monitoring]
     environment:
-      - VITE_API_URL=http://localhost:5000
-      - VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}
-      - VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}
-      - VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}
-    depends_on:
-      - backend
+      # Viewing needs no login, which is safe only because the port is bound to this machine.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/fixmyjilla.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports: ["127.0.0.1:3001:3000"]
+    volumes:
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    restart: unless-stopped
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    profiles: [monitoring]
+    environment:
+      DATA_SOURCE_NAME: postgres://fixmyjilla:${POSTGRES_PASSWORD:-fixmyjilla}@db:5432/fixmyjilla?sslmode=disable
+    restart: unless-stopped
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.74.0
+    profiles: [monitoring]
+    environment: { REDIS_ADDR: "redis://redis:6379" }
     restart: unless-stopped
 
 volumes:
-  mongodb_data:
+  db:
+  prometheus:
+  redis:
+  uploads:
